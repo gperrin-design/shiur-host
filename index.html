@@ -50,7 +50,8 @@
   /* screens */
   .cards { display:grid; grid-template-columns:1fr; gap:12px; }
   @media (min-width:640px) { .cards { grid-template-columns:1fr 1fr; } }
-  .card { border-radius:16px; overflow:hidden; background:var(--panel); border:1px solid var(--line); padding:0; text-align:left; width:100%; cursor:pointer; }
+  .card { border-radius:16px; overflow:hidden; background:var(--panel); border:1px solid var(--line); padding:0; text-align:left; width:100%; cursor:default; }
+  .card .pane[data-wid] { cursor:pointer; }
   .card .cap { display:flex; align-items:center; gap:8px; padding:10px 12px; flex-wrap:wrap; }
   .card .cap b { font-size:17px; }
   .card .cap .go { margin-left:auto; color:#cfdcff; font-weight:600; font-size:14px; }
@@ -259,10 +260,8 @@ const selCards = () => cards().filter(c => c.panes.some(p => isSel(c.station, p.
 const targets = () => { const out = []; for (const c of selCards()) for (const p of c.panes) if (isSel(c.station, p.wid)) out.push({station: c.station, wid: p.wid, pane: p}); return out; };
 function pruneSel() { const have = new Set(); for (const c of cards()) for (const p of c.panes) have.add(sk(c.station, p.wid)); for (const k of [...selp]) if (!have.has(k)) selp.delete(k); }
 function clickCard(c, wid) {
-  const keys = c.panes.map(p => sk(c.station, p.wid)), on = keys.filter(k => selp.has(k));
-  if (!on.length) keys.forEach(k => selp.add(k));
-  else if (c.panes.length > 1 && wid != null) { const k = sk(c.station, wid); if (selp.has(k)) selp.delete(k); else selp.add(k); }
-  else keys.forEach(k => selp.delete(k));
+  if (!c.panes.some(p => p.wid === wid)) return;
+  const k = sk(c.station, wid); if (selp.has(k)) selp.delete(k); else selp.add(k);   // each black screen on its own
 }
 const selLine = c => esc(stName(c.station)) + " · " + c.panes.filter(p => isSel(c.station, p.wid)).map(p => esc(p.name || langName(p.code))).join(" + ");
 
@@ -280,7 +279,7 @@ function gridCSS(n, layout) {
   return `grid-template-columns:repeat(${n},1fr)`;
 }
 function picHTML(c) {
-  const n = c.panes.filter(p => isSel(c.station, p.wid)).length, part = n && n < c.panes.length;
+  const n = c.panes.filter(p => isSel(c.station, p.wid)).length, part = n > 0;
   return `<div class="pic" style="${gridCSS(c.panes.length, c.layout)}">${c.panes.map(p => {
     const s = eff(c.station, p), on = isSel(c.station, p.wid);
     return `<div class="pane${part ? (on ? " picked" : " dim") : ""}" data-wid="${p.wid}" style="background:#000"><span class="tag">${esc(p.name || langName(p.code))}</span><div class="tx" style="${txStyle(s)}">${paneText(p, 10)}</div></div>`;
@@ -349,7 +348,7 @@ async function saveLabel(id) {
 function ago(iso) { const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000); if (!isFinite(s)) return "?"; if (s < 3600) return Math.round(s / 60) + " min ago"; if (s < 86400) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " days ago"; }
 document.addEventListener("click", async e => {
   const c = e.target.closest("[data-card]");
-  if (c) { const card = cards().find(x => x.key === c.dataset.card); if (!card) return; const pe = e.target.closest(".pane[data-wid]"); clickCard(card, pe ? +pe.dataset.wid : null); return render(); }
+  if (c) { const card = cards().find(x => x.key === c.dataset.card); if (!card) return; const pe = e.target.closest(".pane[data-wid]"); if (!pe) return; clickCard(card, +pe.dataset.wid); return render(); }
   const lb = e.target.closest("[data-label],[data-labsave],[data-labcancel]");
   if (lb) {
     if (lb.dataset.label) { labEdit = lb.dataset.label; render(); const i = $("labIn"); if (i) { i.focus(); i.select(); } }
