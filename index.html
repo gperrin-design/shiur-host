@@ -170,7 +170,7 @@
       <div id="closedBox"></div>
     </div>
     <div id="pStations" class="hide">
-      <div class="bulk"><button id="updAll">Update all stations now</button><button id="restartAll">Restart all</button></div>
+      <div class="bulk"><button id="updAll">Update all stations now</button></div>
       <div id="bulkMsg" class="small muted" style="margin:-4px 2px 10px"></div>
       <div id="pcs"></div>
     </div>
@@ -509,14 +509,6 @@ $("updAll").onclick = async () => {
   if (!old.length) return bmsg("Every connected computer is already on " + (D.newest || "the newest version") + ".");
   for (const x of old) await api({action: "restart", target: x.id}).catch(() => {});
   bmsg("Asked " + old.length + " computer(s) to update. They come back within about a minute.");
-};
-$("restartAll").onclick = async () => {
-  const on = D.stations.filter(x => x.online);
-  if (!on.length) return bmsg("No computer is connected.");
-  if (!$("restartAll").classList.contains("armed")) { $("restartAll").classList.add("armed"); $("restartAll").textContent = "Tap again: restart " + on.length; setTimeout(() => { $("restartAll").classList.remove("armed"); $("restartAll").textContent = "Restart all"; }, 4000); return; }
-  $("restartAll").classList.remove("armed"); $("restartAll").textContent = "Restart all";
-  for (const x of on) await api({action: "restart", target: x.id}).catch(() => {});
-  bmsg("Restart sent to " + on.length + " computer(s).");
 };
 // Swiping sideways changes tabs; nothing else moves sideways.
 {
