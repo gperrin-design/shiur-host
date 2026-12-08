@@ -200,6 +200,13 @@ const LAYOUT_ICON = {
   bigtop: '<rect x="2" y="2" width="30" height="11"/><rect x="2" y="15" width="14" height="5"/><rect x="18" y="15" width="14" height="5"/>'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const MORE = {russian:"ru", portuguese:"pt", german:"de", italian:"it", arabic:"ar", dutch:"nl", polish:"pl", ukrainian:"uk", romanian:"ro", hungarian:"hu", czech:"cs", greek:"el", turkish:"tr", persian:"fa", farsi:"fa", amharic:"am", swedish:"sv", norwegian:"no", danish:"da", finnish:"fi", chinese:"zh", japanese:"ja", korean:"ko", hindi:"hi", ladino:"lad", afrikaans:"af", swahili:"sw", bulgarian:"bg", serbian:"sr", croatian:"hr"};
+function askLang() {
+  const v = (prompt("Type the language (for example Russian, Portuguese, German):") || "").trim().toLowerCase(); if (!v) return "";
+  const c = MORE[v] || (/^[a-z]{2,8}$/.test(v) && !(v in MORE) && v.length <= 3 ? v : "");
+  if (!c) alert("That language isn't in my short list. Please add it from the computer's Host tab."); else if (!LANGS.some(l => l[0] === c)) LANGS.push([c, v[0].toUpperCase() + v.slice(1)]);
+  return c;
+}
 const langName = c => (LANGS.find(l => l[0] === c) || [c, c])[1];
 let TOKEN = ""; try { TOKEN = localStorage.getItem("shiurWebToken") || ""; } catch (e) {}
 const D = {stations: [], screens: [], closed: [], labels: {}, last: null, ended: null, newest: ""};
@@ -415,8 +422,8 @@ $("back").onclick = () => { editing = false; $("edit").classList.add("hide"); do
 function langHTML(one, cs) {
   if (!one) return `<div class="note">${cs.length > 1 ? "Choose just one screen to change its languages or arrangement." : "Nothing chosen."}</div>`;
   const n = one.panes.length, lo = LAYOUT_OPTS[n] || (n > 4 ? ["grid", "alt"] : []);
-  return `<div class="sbox" style="margin-top:0"><div class="h">This screen: ${esc(stName(one.station))}</div><div class="row">${one.panes.map(p => `<div class="langrow"><select data-lang="${p.wid}" aria-label="Language">${LANGS.map(([k, v]) => `<option value="${k}"${k === p.code ? " selected" : ""}>${v}</option>`).join("")}</select>${n > 1 ? `<button data-rm="${p.wid}" aria-label="Take ${esc(p.name || p.code)} off this screen">&times;</button>` : ""}</div>`).join("")}
-        <select class="pill" data-add style="width:100%"><option value="">+ Add a language to this screen</option>${LANGS.filter(([k]) => !one.panes.some(p => p.code === k)).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>`
+  return `<div class="sbox" style="margin-top:0"><div class="h">This screen: ${esc(stName(one.station))}</div><div class="row">${one.panes.map(p => `<div class="langrow"><select data-lang="${p.wid}" aria-label="Language">${LANGS.map(([k, v]) => `<option value="${k}"${k === p.code ? " selected" : ""}>${v}</option>`).join("")}<option value="__new">&#xFF0B; Add a new language&hellip;</option></select>${n > 1 ? `<button data-rm="${p.wid}" aria-label="Take ${esc(p.name || p.code)} off this screen">&times;</button>` : ""}</div>`).join("")}
+        <select class="pill" data-add style="width:100%"><option value="">+ Add a language to this screen</option>${LANGS.filter(([k]) => !one.panes.some(p => p.code === k)).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}<option value="__new">&#xFF0B; A language that is not in the list&hellip;</option></select></div>`
     + (n > 1 ? `<div class="row"><span class="lab">Arrangement</span>${lo.map(id => `<button class="pill${id === one.layout ? " on" : ""}" data-lay="${id}"><svg viewBox="0 0 34 22">${LAYOUT_ICON[id] || ""}</svg>${LAYOUT_NAME[id] || id}</button>`).join("")}<button class="pill" data-swap>&#8645; Swap</button></div>` : "") + "</div>";
 }
 function drawEdit(full) {
@@ -460,6 +467,12 @@ $("ebody").addEventListener("click", e => {
 $("ebody").addEventListener("change", e => {
   const one = selCards().length === 1 ? selCards()[0] : null; if (!one) return;
   const t = e.target;
+  if (t.value === "__new") {
+    const isAdd = t.hasAttribute("data-add"), wid = +t.dataset.lang;
+    if (isAdd) t.value = ""; else { const p = one.panes.find(x => x.wid === wid); if (p) t.value = p.code; }
+    const code = askLang(); if (!code) return;
+    return isAdd ? sendDo(one.station, one.panes[0].wid, "add:" + code, "Adding " + langName(code) + "…") : sendDo(one.station, wid, "lang:" + code, "Switching to " + langName(code) + "…");
+  }
   if (t.dataset.lang) return sendDo(one.station, +t.dataset.lang, "lang:" + t.value, "Switching to " + langName(t.value) + "…");
   if (t.hasAttribute("data-add") && t.value) { const v = t.value; t.value = ""; return sendDo(one.station, one.panes[0].wid, "add:" + v, "Adding " + langName(v) + "…"); }
 });
