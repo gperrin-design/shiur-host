@@ -332,7 +332,7 @@ function render() {
       <div class="sub">Version ${esc(x.version || "?")}${old ? ` <span class="chip old">${remote ? "update pending" : "needs Update now on the PC"}</span>` : ""}${lastTag}${x.online ? "" : " · seen " + esc(ago(x.last_seen))}</div>
       ${descRow(x)}
       ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
-      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a screen on this computer"><option value="">Start screen&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : `<button data-restart="${esc(x.id)}">Restart</button>`}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
+      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a screen on this computer"><option value="">Start screen&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
   }).join("") || '<div class="note muted">No computers yet.</div>';
 }
 function descRow(x) {
