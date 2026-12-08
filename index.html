@@ -163,7 +163,7 @@
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button></div>
     <div id="pSettings">
-      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button id="ryBtn">Show RY Yiddish screen</button><div id="qmsg"></div></div>
+      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translation screens</button><div id="qmsg"></div></div>
       <div id="hint"></div>
       <div class="cards" id="cards"></div>
       <div id="closedBox"></div>
@@ -504,6 +504,15 @@ $("qsBtn").onclick = async () => {
     if (r.ok) done.push("HKD" + q.pc + " " + q.codes.map(langName).join(" + ")); else missing.push("HKD" + q.pc + ": " + (r.error || "not sent"));
   }
   qmsg((done.length ? "Starting: " + done.join(" · ") + ". " : "") + (missing.length ? "Not started: " + missing.join("; ") + "." : ""), missing.length ? "bad" : "ok");
+};
+$("stopAllBtn").onclick = async () => {
+  const b = $("stopAllBtn");
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to stop them all"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Stop all translation screens"; }, 4000); return; }
+  b.classList.remove("armed"); b.textContent = "Stop all translation screens";
+  const ids = [...new Set(D.screens.map(z => z.station_id))]; if (!ids.length) return qmsg("No translation screens are open.", "bad");
+  let ok = 0;
+  for (const id of ids) { const r = await api({action: "display", target: id, wid: 0, patch: {_stop: true}}).catch(() => ({ok: false})); if (r.ok) ok++; }
+  qmsg(ok ? "Stopping the screens on " + ok + " computer" + (ok > 1 ? "s" : "") + "…" : "Not sent.", ok ? "ok" : "bad");
 };
 // The RY screen is "on" when HKD044's screen shows Yiddish. Read from what is really on the screen, so the PC and the phone always agree.
 const ryPane = () => { const x = pcByNum("044"); if (!x) return null; const mine = D.screens.filter(z => z.station_id === x.id).sort((a, b) => a.wid - b.wid); return mine.length ? {x, mine, yi: mine.find(z => z.code === "yi"), es: mine.find(z => z.code === "es")} : {x, mine}; }
