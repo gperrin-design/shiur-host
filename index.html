@@ -19,6 +19,7 @@
   html, body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
   body { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow-x:hidden; }
   button, select, input { font:inherit; color:inherit; }
+  select option, select optgroup { background:#1d2750; color:#fff; }
   .hide { display:none !important; }
   .muted { color:var(--muted); } .small { font-size:13px; }
   header { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(135deg,#3d5fd9,#7a4fd6); box-shadow:0 4px 18px rgba(0,0,0,.35); }
@@ -288,6 +289,7 @@ function picHTML(c) {
 
 // ---------- the main list
 function render() {
+  { const a = document.activeElement; if (a && a.tagName === "SELECT") { window.__renderLater = true; return; } }   // never rebuild the page while a drop-down is open
   $("live").classList.toggle("on", Date.now() - lastOk < 8000);
   const typ = D.stations.find(x => x.typist_active), e = D.ended, lt = D.last;
   const when = t => new Date(t).toLocaleString(undefined, {weekday: "short", hour: "2-digit", minute: "2-digit"});
@@ -548,6 +550,8 @@ async function refresh() {
 }
 function start() { $("login").classList.add("hide"); $("app").classList.remove("hide"); refresh(); }
 setInterval(refresh, 3000);
+document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT") setTimeout(() => { try { t.blur(); } catch (x) {} }, 80); });
+document.addEventListener("focusout", e => { if (e.target && e.target.tagName === "SELECT" && window.__renderLater) setTimeout(() => { if (!(document.activeElement && document.activeElement.tagName === "SELECT")) { window.__renderLater = false; render(); } }, 250); });
 document.addEventListener("visibilitychange", refresh);
 document.addEventListener("keydown", e => {
   if (!labEdit || e.target.id !== "labIn") return;
