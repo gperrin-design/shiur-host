@@ -45,6 +45,7 @@
   .pc .iss { margin-top:4px; font-size:13px; color:var(--bad); }
   .pc .acts { display:flex; gap:8px; margin-top:10px; }
   .pc .acts button { height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:600; }
+  .pc .acts select.startscr { height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:inherit; font-weight:600; }
   .pc .acts button.armed { background:#c2416f; border-color:#e2556b; }
   /* screens */
   .cards { display:grid; grid-template-columns:1fr; gap:12px; }
@@ -330,7 +331,7 @@ function render() {
       <div class="sub">Version ${esc(x.version || "?")}${old ? ` <span class="chip old">${remote ? "update pending" : "needs Update now on the PC"}</span>` : ""}${lastTag}${x.online ? "" : " · seen " + esc(ago(x.last_seen))}</div>
       ${descRow(x)}
       ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
-      <div class="acts">${x.online ? `<button data-restart="${esc(x.id)}">Restart</button>` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
+      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a screen on this computer"><option value="">Start screen&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : `<button data-restart="${esc(x.id)}">Restart</button>`}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
   }).join("") || '<div class="note muted">No computers yet.</div>';
 }
 function descRow(x) {
@@ -371,6 +372,14 @@ document.addEventListener("click", async e => {
   const r = await api(b.dataset.restart ? {action: "restart", target: b.dataset.restart} : {action: "remove", target: b.dataset.remove}).catch(() => ({ok: false}));
   toast(r.ok ? (b.dataset.restart ? "Restart sent. It happens within a few seconds." : "Taken off the list.") : "Not done: " + (r.error || "couldn't reach the host"));
   refresh();
+});
+
+document.addEventListener("change", async e => {
+  const sel = e.target.closest("select[data-startscr]"); if (!sel || !sel.value) return;
+  const code = sel.value, id = sel.dataset.startscr; sel.value = ""; sel.disabled = true;
+  const r = await api({action: "display", target: id, wid: 0, patch: {_setup: code}}).catch(() => ({ok: false}));
+  sel.disabled = false;
+  toast(r.ok ? "Starting " + langName(code) + ". It opens within a few seconds." : "Not done: " + (r.error || "couldn't reach the host"));
 });
 
 // ---------- editing the chosen screens
@@ -468,7 +477,8 @@ function setSub(k) {
 document.querySelectorAll("#subtabs button").forEach(b => b.onclick = () => setSub(b.dataset.sub));
 const QS = [{pc: "038", codes: ["fr"], layout: ""}, {pc: "040", codes: ["yi", "he"], layout: "cols"}, {pc: "044", codes: ["es"], layout: ""}];
 const pcByNum = n => D.stations.find(x => new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.name || "")) || new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.computer || "")));
-function qmsg(t, cls) { const m = $("qmsg"); m.textContent = t; m.className = cls || ""; }
+let qmTimer = null;
+function qmsg(t, cls) { const m = $("qmsg"); m.textContent = t; m.className = cls || ""; clearTimeout(qmTimer); if (t) qmTimer = setTimeout(() => { m.textContent = ""; }, cls === "bad" ? 7000 : 12000); }
 $("qsBtn").onclick = async () => {
   if (!$("qsBtn").classList.contains("armed")) { $("qsBtn").classList.add("armed"); $("qsBtn").textContent = "Tap again to start"; setTimeout(() => { $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur"; }, 4000); return; }
   $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur";
