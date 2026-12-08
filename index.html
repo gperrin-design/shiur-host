@@ -179,7 +179,7 @@
 </div>
 
 <div id="edit" class="hide" role="dialog" aria-modal="true">
-  <div class="bar"><button id="back">&lsaquo; Back</button><div class="t" id="etitle"></div><span class="ll" id="ll" title="Green: the screen shows your latest change. Red: still on its way."></span></div>
+  <div class="bar"><button id="back">&lsaquo; Back</button><div class="t" id="etitle"></div><span id="bmsg" style="font-size:13px;opacity:.9;margin-left:auto;margin-right:8px;white-space:nowrap"></span><span class="ll" id="ll" title="Green: the screen shows your latest change. Red: still on its way."></span></div>
   <div class="body" id="ebody"></div>
 </div>
 <div id="selBar" class="hide"><div class="w"><b>Chosen</b><span id="selTxt"></span></div><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Change settings &rsaquo;</button></div>
@@ -389,7 +389,7 @@ $("selGo").onclick = () => openEdit();
 let buf = {}, bufTs = [], bufTimer = null, editSig = "";
 function light(on) { const l = $("ll"); if (l) l.classList.toggle("red", !on); }
 function lightCheck() { light(!Object.keys(buf).length && !Object.keys(ovr).length); }
-function msg(t, cls) { const m = $("msg"); if (m) { m.textContent = t; m.className = cls || ""; } }
+function msg(t, cls) { const m = $("msg"); if (m) { m.textContent = t; m.className = cls || ""; } const bm = $("bmsg"); if (bm) { bm.textContent = t || ""; bm.style.color = cls === "bad" ? "#ff8a8a" : ""; } }
 function setLive(patch) {
   const ts = targets(); if (!ts.length) return;
   for (const t of ts) setOvr(t.station, t.wid, patch);
