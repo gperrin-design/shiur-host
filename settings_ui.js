@@ -20,7 +20,7 @@
     marginBottom: ["Bottom edge", 0, 40, 0.5, v => v.toFixed(1) + "%"],
     borderWidth: ["Frame thickness", 0, 60, 1, v => v ? v + " px" : "None"],
     rotate: ["Tilt", -15, 15, 0.1, v => (v > 0 ? "+" : "") + v.toFixed(1) + "°"]};
-  const TABS = [["text", "Text"], ["colours", "Colours"], ["edges", "Margins"], ["tilt", "Tilt & frame"]];
+  const TABS = [["text", "Text"], ["colours", "Colours"], ["edges", "Margins"], ["tilt", "Tilt"]];
   // the only two colour choices (the corners around a tilted picture stay black either way)
   const SCHEMES = [["wb", "White text on black", "#000000", "#ffffff"], ["bw", "Black text on white", "#ffffff", "#000000"]];
   const remembered = {};   // the tab last open, per panel
@@ -165,7 +165,8 @@
     const id = opt.id || "p";
     const root = document.createElement("div");
     root.className = "sui" + (opt.compact ? " compact" : "");
-    const tabsHtml = TABS.map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join("");
+    const TABS2 = opt.extraTab ? TABS.concat([[opt.extraTab.key || "lang", opt.extraTab.label]]) : TABS;
+    const tabsHtml = TABS2.map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join("");
     const stepRow = (k, extra) => {
       const [label] = NUM[k];
       return `<div class="su-num" data-k="${k}"><div class="su-lb">${label}</div><div class="su-step">${extra ? `<button class="su-sm" data-d="-10" title="10 steps less">−1°</button>` : ""}<button data-d="-1" title="Less">−</button>
@@ -198,12 +199,11 @@
         ${stepRow("rotate", true)}
         <div class="su-seg" style="margin:6px 0 4px"><button data-act="straight">Make it straight (0°)</button></div>
         <p class="su-note">The corners left around a tilted picture are always black.</p>
-        <div class="su-h">Frame around the screen</div>
-        ${stepRow("borderWidth")}
-        <div class="su-h">Frame colour</div>${swatches("borderColor", BORDER_COLORS)}
       </div>
+      ${opt.extraTab ? `<div class="su-sec" data-sec="${opt.extraTab.key || "lang"}"></div>` : ""}
       ${opt.note ? `<p class="su-note su-foot">${esc(opt.note)}</p>` : ""}`;
     host.appendChild(root);
+    if (opt.extraTab && opt.extraTab.mount) opt.extraTab.mount(root.querySelector(`[data-sec="${opt.extraTab.key || "lang"}"]`));
 
     let tab = remembered[id] || "text";
     function showTab(k) {

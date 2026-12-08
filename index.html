@@ -89,6 +89,29 @@
   #edit .pics .lbl { font-size:12px; color:#c8d2ee; margin:2px 2px 0; }
   .sbox { margin-top:12px; padding:12px; border-radius:16px; border:1px solid var(--line); }
   .sbox .h { font-size:13px; font-weight:700; color:#c8d2ee; }
+  /* sub-tabs, like the Host tab on the computer */
+  #subtabs { display:flex; gap:6px; margin:0 0 12px; }
+  #subtabs button { flex:1; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--muted); font-weight:700; font-size:14px; padding:0 6px; }
+  #subtabs button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .qbar { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .qbar button { flex:1 1 140px; height:48px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; padding:0 10px; }
+  .qbar button.primary { background:var(--ok); border-color:var(--ok); color:#06240f; }
+  .qbar button.on { background:var(--warn); border-color:var(--warn); color:#2a1a00; }
+  #qmsg { width:100%; font-size:13px; min-height:18px; color:var(--muted); } #qmsg.ok { color:#9ff0c0; } #qmsg.bad { color:#ffb0b0; }
+  .bulk { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .bulk button { flex:1 1 140px; height:46px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; }
+  .ll { width:14px; height:14px; border-radius:50%; background:var(--ok); box-shadow:0 0 8px var(--ok); flex:none; }
+  .ll.red { background:var(--bad); box-shadow:0 0 8px var(--bad); }
+  html, body { overscroll-behavior-x:none; }
+  main, #edit { touch-action:pan-y; }
+  @media (max-width:340px) {
+    main { padding:10px; } header { padding:8px 10px; } header h1 { font-size:15px; }
+    header button { height:36px; padding:0 10px; font-size:14px; }
+    .pc .nm { font-size:16px; } .pill { height:44px; padding:0 10px; font-size:14px; }
+    #subtabs button { font-size:12.5px; } .card .cap b { font-size:15px; }
+    #selBar { gap:6px; padding:8px; } #selBar button { height:44px; padding:0 10px; font-size:14px; }
+    #edit .bar { padding:8px; gap:6px; } #edit .bar .t b { font-size:16px; }
+  }
   /* editor */
   #edit { position:fixed; inset:0; z-index:30; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; }
   #edit .bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:10px 12px; background:linear-gradient(135deg,#3d5fd9,#7a4fd6); }
@@ -136,18 +159,24 @@
   <header><span class="live" id="live"></span><h1>Shiur Translate · Host</h1><button id="out">Sign out</button></header>
   <main>
     <div id="status"></div>
-    <h2>Screens</h2>
-    <div id="hint"></div>
-    <div class="cards" id="cards"></div>
-    <div id="closedBox"></div>
-    <h2>Computers</h2>
-    <div id="pcs"></div>
+    <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button></div>
+    <div id="pSettings">
+      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button id="ryBtn">Show RY Yiddish screen</button><div id="qmsg"></div></div>
+      <div id="hint"></div>
+      <div class="cards" id="cards"></div>
+      <div id="closedBox"></div>
+    </div>
+    <div id="pStations" class="hide">
+      <div class="bulk"><button id="updAll">Update all stations now</button><button id="restartAll">Restart all</button></div>
+      <div id="bulkMsg" class="small muted" style="margin:-4px 2px 10px"></div>
+      <div id="pcs"></div>
+    </div>
     <p class="small muted" style="margin-top:18px">Updates every 3 seconds. Changes reach a screen within a few seconds.</p>
   </main>
 </div>
 
 <div id="edit" class="hide" role="dialog" aria-modal="true">
-  <div class="bar"><button id="back">&lsaquo; Back</button><div class="t" id="etitle"></div><span style="min-width:64px"></span></div>
+  <div class="bar"><button id="back">&lsaquo; Back</button><div class="t" id="etitle"></div><span class="ll" id="ll" title="Green: the screen shows your latest change. Red: still on its way."></span></div>
   <div class="body" id="ebody"></div>
 </div>
 <div id="selBar" class="hide"><div class="w"><b>Chosen</b><span id="selTxt"></span></div><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Change settings &rsaquo;</button></div>
@@ -273,7 +302,7 @@ function render() {
   $("cards").innerHTML = cs.length ? cs.map(c => { const on = c.panes.some(p => isSel(c.station, p.wid)); return `<div class="card${on ? " sel" : ""}" data-card="${esc(c.key)}" role="button">${picHTML(c)}
       <div class="cap"><span class="dot ok"></span><b>${esc(stName(c.station))}</b><span class="muted">${c.panes.map(p => esc(p.name || langName(p.code))).join(" + ")}</span>${on ? '<span class="chosen">&#10003; chosen</span>' : ""}${stLabel(c.station) ? `<span class="capd">${esc(stLabel(c.station))}</span>` : ""}</div></div>`; }).join("")
     : '<div class="note muted">No screen is open on any computer right now.</div>';
-  $("selBar").classList.toggle("hide", !chosen.length); document.body.classList.toggle("hasSel", !!chosen.length);
+  $("selBar").classList.toggle("hide", !chosen.length || sub !== "settings"); document.body.classList.toggle("hasSel", !!chosen.length && sub === "settings"); if (typeof ryDraw === "function") ryDraw();
   $("selTxt").innerHTML = chosen.map(selLine).join("; ");
   const when2 = t => new Date(t * 1000).toLocaleTimeString(undefined, {hour: "2-digit", minute: "2-digit"});
   $("closedBox").innerHTML = D.closed.map(r => {
@@ -348,6 +377,8 @@ document.addEventListener("click", async e => {
 $("selClr").onclick = () => { selp.clear(); render(); };
 $("selGo").onclick = () => openEdit();
 let buf = {}, bufTs = [], bufTimer = null, editSig = "";
+function light(on) { const l = $("ll"); if (l) l.classList.toggle("red", !on); }
+function lightCheck() { light(!Object.keys(buf).length && !Object.keys(ovr).length); }
 function msg(t, cls) { const m = $("msg"); if (m) { m.textContent = t; m.className = cls || ""; } }
 function setLive(patch) {
   const ts = targets(); if (!ts.length) return;
@@ -360,18 +391,25 @@ function setLive(patch) {
 async function sendBuf() {
   const patch = buf, ts = bufTs; buf = {};
   if (!Object.keys(patch).length) return;
-  msg("Sending…");
+  msg("Sending…"); light(false);
   let ok = true;
   for (const t of ts) { const r = await api({action: "display", target: t.station, wid: t.wid, patch}).catch(() => ({ok: false})); ok = ok && r.ok; }
   msg(ok ? "Sent. The screen changes within a few seconds." : "Not sent. Check the internet connection and try again.", ok ? "ok" : "bad");
 }
 async function sendDo(station, wid, d, text) {
-  msg(text || "Sending…");
+  msg(text || "Sending…"); light(false); setTimeout(lightCheck, 6000);
   const r = await api({action: "display", target: station, wid, patch: {_do: d}}).catch(() => ({ok: false}));
   msg(r.ok ? "Sent. The screen changes within a few seconds." : "Not sent: " + (r.error || "couldn't reach the host"), r.ok ? "ok" : "bad");
 }
 function openEdit() { if (!selCards().length) return; editing = true; editSig = ""; $("edit").classList.remove("hide"); document.body.style.overflow = "hidden"; drawEdit(true); $("edit").scrollTop = 0; }
 $("back").onclick = () => { editing = false; $("edit").classList.add("hide"); document.body.style.overflow = ""; sui = null; render(); };
+function langHTML(one, cs) {
+  if (!one) return `<div class="note">${cs.length > 1 ? "Choose just one screen to change its languages or arrangement." : "Nothing chosen."}</div>`;
+  const n = one.panes.length, lo = LAYOUT_OPTS[n] || (n > 4 ? ["grid", "alt"] : []);
+  return `<div class="sbox" style="margin-top:0"><div class="h">This screen: ${esc(stName(one.station))}</div><div class="row">${one.panes.map(p => `<div class="langrow"><select data-lang="${p.wid}" aria-label="Language">${LANGS.map(([k, v]) => `<option value="${k}"${k === p.code ? " selected" : ""}>${v}</option>`).join("")}</select>${n > 1 ? `<button data-rm="${p.wid}" aria-label="Take ${esc(p.name || p.code)} off this screen">&times;</button>` : ""}</div>`).join("")}
+        <select class="pill" data-add style="width:100%"><option value="">+ Add a language to this screen</option>${LANGS.filter(([k]) => !one.panes.some(p => p.code === k)).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>`
+    + (n > 1 ? `<div class="row"><span class="lab">Arrangement</span>${lo.map(id => `<button class="pill${id === one.layout ? " on" : ""}" data-lay="${id}"><svg viewBox="0 0 34 22">${LAYOUT_ICON[id] || ""}</svg>${LAYOUT_NAME[id] || id}</button>`).join("")}<button class="pill" data-swap>&#8645; Swap</button></div>` : "") + "</div>";
+}
 function drawEdit(full) {
   const cs = selCards();
   if (!cs.length) { msg(""); $("etitle").innerHTML = "<b>Nothing chosen</b>"; $("ebody").innerHTML = '<div class="note">The chosen screens were closed, or their computers stopped sending pictures. Go back and tap a screen.</div>'; editSig = ""; sui = null; return; }
@@ -385,11 +423,10 @@ function drawEdit(full) {
   $("ebody").innerHTML = pics()
     + `<div id="msg"></div>`
     + `<div id="panelBox"><div class="nowed"><span>Now editing</span>${cs.map(c => `<b>${selLine(c)}</b>`).join("")}${cs.some(c => c.panes.length > 1) ? `<small>Tap a language on the picture to edit only that one (tap it again to add it back).</small>` : ""}${ts.length > 1 ? "<small>A change applies to all of them.</small>" : ""}</div></div>`
-    + (one ? `<div class="sbox"><div class="h">This screen: ${esc(stName(one.station))}</div><div class="row">${one.panes.map(p => `<div class="langrow"><select data-lang="${p.wid}" aria-label="Language">${LANGS.map(([k, v]) => `<option value="${k}"${k === p.code ? " selected" : ""}>${v}</option>`).join("")}</select>${n > 1 ? `<button data-rm="${p.wid}" aria-label="Take ${esc(p.name || p.code)} off this screen">&times;</button>` : ""}</div>`).join("")}
-        <select class="pill" data-add style="width:100%"><option value="">+ Add a language to this screen</option>${LANGS.filter(([k]) => !one.panes.some(p => p.code === k)).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>`
-      + (n > 1 ? `<div class="row"><span class="lab">Arrangement</span>${lo.map(id => `<button class="pill${id === one.layout ? " on" : ""}" data-lay="${id}"><svg viewBox="0 0 34 22">${LAYOUT_ICON[id] || ""}</svg>${LAYOUT_NAME[id] || id}</button>`).join("")}<button class="pill" data-swap>&#8645; Swap</button></div>` : "") + "</div>" : "");
+;
   sui = window.SettingsUI ? SettingsUI.build($("panelBox"), {
     id: "web",
+    extraTab: {key: "lang", label: "Languages", mount(el) { el.innerHTML = langHTML(one, cs); }},
     get() { const t = targets()[0]; return t ? eff(t.station, t.pane) : {}; },
     set(patch) { setLive(patch); },
     note: "Changes reach the screens within a few seconds. Each language keeps its own settings for every shiur.",
@@ -418,6 +455,72 @@ $("ebody").addEventListener("change", e => {
   if (t.hasAttribute("data-add") && t.value) { const v = t.value; t.value = ""; return sendDo(one.station, one.panes[0].wid, "add:" + v, "Adding " + langName(v) + "…"); }
 });
 
+
+// ---------- sub-tabs, Quick start, RY screen, update all, swipe
+const SUBS = ["settings", "stations"];
+let sub = "settings";
+function setSub(k) {
+  sub = k; $("pSettings").classList.toggle("hide", k !== "settings"); $("pStations").classList.toggle("hide", k !== "stations");
+  document.querySelectorAll("#subtabs button").forEach(b => b.classList.toggle("on", b.dataset.sub === k));
+  document.body.classList.toggle("hasSel", k === "settings" && !!selCards().length); $("selBar").classList.toggle("hide", k !== "settings" || !selCards().length);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("#subtabs button").forEach(b => b.onclick = () => setSub(b.dataset.sub));
+const QS = [{pc: "038", codes: ["fr"], layout: ""}, {pc: "040", codes: ["yi", "he"], layout: "cols"}, {pc: "044", codes: ["es"], layout: ""}];
+const pcByNum = n => D.stations.find(x => new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.name || "")) || new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.computer || "")));
+function qmsg(t, cls) { const m = $("qmsg"); m.textContent = t; m.className = cls || ""; }
+$("qsBtn").onclick = async () => {
+  if (!$("qsBtn").classList.contains("armed")) { $("qsBtn").classList.add("armed"); $("qsBtn").textContent = "Tap again to start"; setTimeout(() => { $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur"; }, 4000); return; }
+  $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur";
+  const done = [], missing = [];
+  for (const q of QS) {
+    const x = pcByNum(q.pc);
+    if (!x || !x.online) { missing.push("HKD" + q.pc + (x ? " is offline" : " hasn't joined")); continue; }
+    const patch = {_setup: q.codes.join(",")}; if (q.layout) patch._layout = q.layout;
+    const r = await api({action: "display", target: x.id, wid: 0, patch}).catch(() => ({ok: false}));
+    if (r.ok) done.push("HKD" + q.pc + " " + q.codes.map(langName).join(" + ")); else missing.push("HKD" + q.pc + ": " + (r.error || "not sent"));
+  }
+  qmsg((done.length ? "Starting: " + done.join(" · ") + ". " : "") + (missing.length ? "Not started: " + missing.join("; ") + "." : ""), missing.length ? "bad" : "ok");
+};
+// The RY screen is "on" when HKD044's screen shows Yiddish. Read from what is really on the screen, so the PC and the phone always agree.
+const ryPane = () => { const x = pcByNum("044"); if (!x) return null; const mine = D.screens.filter(z => z.station_id === x.id).sort((a, b) => a.wid - b.wid); return mine.length ? {x, mine, yi: mine.find(z => z.code === "yi"), es: mine.find(z => z.code === "es")} : {x, mine}; }
+function ryDraw() { const r = ryPane(), on = !!(r && r.yi); const b = $("ryBtn"); b.classList.toggle("on", on); b.textContent = on ? "RY screen is on: tap to go back to Spanish" : "Show RY Yiddish screen"; }
+$("ryBtn").onclick = async () => {
+  const r = ryPane(); if (!r || !r.x.online) return qmsg("HKD044 isn't connected right now.", "bad");
+  if (!r.mine.length) return qmsg("HKD044 has no screen open. Use Quick start first.", "bad");
+  const pane = r.yi || r.es || r.mine[0], back = !!r.yi;
+  const j = await api({action: "display", target: r.x.id, wid: pane.wid, patch: {_do: "lang:" + (back ? "es" : "yi")}}).catch(() => ({ok: false}));
+  qmsg(j.ok ? (back ? "HKD044 is going back to Spanish." : "HKD044 is switching to Yiddish. HKD040 is not touched.") : "Not sent: " + (j.error || "couldn't reach the host"), j.ok ? "ok" : "bad");
+};
+function bmsg(t) { $("bulkMsg").textContent = t; }
+$("updAll").onclick = async () => {
+  const old = D.stations.filter(x => x.online && D.newest && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0);
+  if (!old.length) return bmsg("Every connected computer is already on " + (D.newest || "the newest version") + ".");
+  for (const x of old) await api({action: "restart", target: x.id}).catch(() => {});
+  bmsg("Asked " + old.length + " computer(s) to update. They come back within about a minute.");
+};
+$("restartAll").onclick = async () => {
+  const on = D.stations.filter(x => x.online);
+  if (!on.length) return bmsg("No computer is connected.");
+  if (!$("restartAll").classList.contains("armed")) { $("restartAll").classList.add("armed"); $("restartAll").textContent = "Tap again: restart " + on.length; setTimeout(() => { $("restartAll").classList.remove("armed"); $("restartAll").textContent = "Restart all"; }, 4000); return; }
+  $("restartAll").classList.remove("armed"); $("restartAll").textContent = "Restart all";
+  for (const x of on) await api({action: "restart", target: x.id}).catch(() => {});
+  bmsg("Restart sent to " + on.length + " computer(s).");
+};
+// Swiping sideways changes tabs; nothing else moves sideways.
+{
+  let x0 = 0, y0 = 0, t0 = 0, ok = false;
+  document.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); ok = e.touches.length === 1 && !e.target.closest("input[type=range],select,textarea,.su-slider,[data-nosw]"); }, {passive: true});
+  document.addEventListener("touchend", e => {
+    if (!ok) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - t0 > 700) return;
+    const dir = dx < 0 ? 1 : -1;
+    if (editing) { const tabs = [...$("edit").querySelectorAll("[data-tab]")], i = tabs.findIndex(b => b.classList.contains("on") || b.classList.contains("active")), j = i + dir; if (i >= 0 && tabs[j]) tabs[j].click(); return; }
+    if ($("app").classList.contains("hide")) return;
+    const j = SUBS.indexOf(sub) + dir; if (SUBS[j]) setSub(SUBS[j]);
+  }, {passive: true});
+}
+
 // ---------- refresh every 3 seconds
 let busy = false;
 async function refresh() {
@@ -429,7 +532,7 @@ async function refresh() {
       // not offered once the same language(s) are on a screen of that computer again
       const mine = D.screens.filter(z => z.station_id === r.station_id).map(z => z.code);
       return !String(r.settings._codes || r.code).split(",").every(c => mine.includes(c));
-    }); D.labels = j.labels || {}; D.last = j.last_typist; D.ended = j.ended; D.newest = j.newest || ""; lastOk = Date.now(); dropOvr(); }
+    }); D.labels = j.labels || {}; D.last = j.last_typist; D.ended = j.ended; D.newest = j.newest || ""; lastOk = Date.now(); dropOvr(); lightCheck(); }
   } catch (e) {}
   busy = false;
   if (editing) drawEdit(false); else if (!labEdit) render();
